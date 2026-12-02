@@ -5,7 +5,7 @@
   "description": "FlexBar plugin that controls SteelSeries Sonar volumes and chat mix",
   "scripts": {
     "build": "rollup -c",
-    "test": "node --test \"test/**/*.test.js\"",
+    "test": "node --test",
     "manifest": "node scripts/make-manifest.js",
     "flexcli": "npx -y node@20 node_modules/@eniac/flexcli/src/index.js",
     "dev": "npm-run-all plugin:unlink plugin:link -p plugin:watch plugin:debug",
