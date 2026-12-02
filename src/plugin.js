@@ -27,6 +27,14 @@ const state = {
     inflight: new Set(), // channels with a write in progress
     writeErrLogged: new Map(), // `${channel}:${code}` -> time last logged
     lastReadonlyNotice: 0,
+    eventsLogged: 0,     // the first few slider events are logged raw, to see their shape
+}
+
+/** The slider position from a plugin.data payload; the SDK types it as a number. */
+function sliderEventValue(data) {
+    const raw = data.value !== undefined ? data.value : data.state
+    const n = typeof raw === 'string' ? parseFloat(raw) : raw
+    return typeof n === 'number' && Number.isFinite(n) ? n : null
 }
 
 function pollMs() {
@@ -180,7 +188,13 @@ plugin.on('plugin.data', async (payload) => {
     const sn = payload.serialNumber
     const data = payload.data || {}
     const key = data.key
-    if (!isOurs(key) || typeof data.value !== 'number') return
+    if (!isOurs(key)) return
+    const value = sliderEventValue(data)
+    if (state.eventsLogged < 5) {
+        state.eventsLogged++
+        logger.info(`Slider event ${key.cid}: ${short(JSON.stringify({ ...data, key: undefined }))}`)
+    }
+    if (value == null) return
     const map = state.keys.get(sn) || new Map()
     map.set(key.uid, key)
     state.keys.set(sn, map)
@@ -191,9 +205,9 @@ plugin.on('plugin.data', async (payload) => {
         if (!cm) return snapBack(sn, key, 'Chat mix is not available from Sonar')
         if (!cm.writable) return snapBack(sn, key, 'Chat mix follows the headset dial')
     }
-    state.sent.set(`${sn}:${key.uid}`, data.value)
+    state.sent.set(`${sn}:${key.uid}`, value)
     state.hold.set(spec.channel, Date.now() + HOLD_MS)
-    state.pending.set(spec.channel, channelValue(spec, data.value))
+    state.pending.set(spec.channel, channelValue(spec, value))
     pump(spec.channel)
 })
 

@@ -24,6 +24,11 @@ Arctis Nova Pro: Sonar refuses every app's changes then (`state: finiteWheel`). 
 the dial's position, and dragging it snaps back with a short note. With an output where Sonar
 allows changes, it works as a normal slider.
 
+**Sonar's own window lags behind.** Changes from the Flexbar take effect at once (Windows'
+volume flyout shows them), but in Classic mode Sonar publishes no per-channel volume event, so its
+window keeps showing the old level until it reloads. Moving that stale slider in Sonar sets the
+volume from where Sonar *thinks* it is. Any app using Sonar's API has the same limitation.
+
 **Streamer mode** is supported: the sliders control the Monitoring mix by default, or the Streaming
 mix if you pick that in the plugin settings.
 
