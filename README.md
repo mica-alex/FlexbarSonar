@@ -114,3 +114,7 @@ npm run plugin:install # install the packed .flexplugin into FlexDesigner
 
 `@eniac/flexcli` 1.0.7 uses JSON import assertions, which Node 22+ rejects, so the `plugin:*`
 scripts run it under Node 20 through `npx node@20`.
+
+## License
+
+[MIT](LICENSE)
