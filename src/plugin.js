@@ -11,6 +11,7 @@ const MAX_DOWN_RETRY_MS = 30000
 const HOLD_MS = 1500
 const READONLY_NOTICE_GAP_MS = 4000
 const NO_KEYS_WARN_MS = 5 * 60 * 1000
+const SET_LOG_SETTLE_MS = 1500
 
 const client = new SonarClient()
 
@@ -19,6 +20,7 @@ const state = {
     keys: new Map(),     // serialNumber -> Map(uid -> key)
     sent: new Map(),     // `${sn}:${uid}` -> slider value last sent
     snap: null,          // last good snapshot
+    snapAt: 0,
     status: 'starting',  // 'up' | error code; logged only when it changes
     downFor: 0,
     pollTimer: null,
@@ -27,7 +29,7 @@ const state = {
     inflight: new Set(), // channels with a write in progress
     writeErrLogged: new Map(), // `${channel}:${code}` -> time last logged
     lastReadonlyNotice: 0,
-    eventsLogged: 0,     // the first few slider events are logged raw, to see their shape
+    setLogTimers: new Map(), // channel -> timer that logs the settled value of a drag
 }
 
 /** The slider position from a plugin.data payload; the SDK types it as a number. */
@@ -98,8 +100,9 @@ async function poll() {
     let next = pollMs()
     try {
         const snap = await client.snapshot(state.config.streamerTarget)
-        if (state.snap && state.snap.mode !== snap.mode) logger.info(`Sonar mode is now ${snap.mode}`)
+        logChanges(state.snap, snap)
         state.snap = snap
+        state.snapAt = Date.now()
         state.downFor = 0
         setStatus('up')
         await pushSliders()
@@ -109,6 +112,32 @@ async function poll() {
         setStatus(e.code || 'error', e.message)
     }
     schedule(next)
+}
+
+/** Log what changed on Sonar's side since the last poll. Bounded by real changes, not by polls. */
+function logChanges(prev, snap) {
+    if (!prev) {
+        const cm = snap.chatMix
+        logger.info(`Sonar ${snap.mode}: ${fmtVolumes(snap.volumes)}; chat mix ${cm ? `${Math.round(cm.balance * 100)} (${cm.state}, ${cm.writable ? 'writable' : 'read-only'})` : 'unavailable'}`)
+        return
+    }
+    if (prev.mode !== snap.mode) logger.info(`Sonar mode is now ${snap.mode}`)
+    const moved = []
+    for (const [ch, v] of Object.entries(snap.volumes)) {
+        const before = prev.volumes[ch]
+        if (typeof v === 'number' && typeof before === 'number' && Math.round(v * 100) !== Math.round(before * 100)) {
+            moved.push(`${ch} ${Math.round(before * 100)}→${Math.round(v * 100)}`)
+        }
+    }
+    if (moved.length) logger.info(`Sonar changed: ${moved.join(', ')}`)
+    const a = prev.chatMix, b = snap.chatMix
+    if (!!a !== !!b || (a && b && (a.state !== b.state || a.writable !== b.writable))) {
+        logger.info(`Chat mix is now ${b ? `${b.state}, ${b.writable ? 'writable' : 'read-only'}` : 'unavailable'}`)
+    }
+}
+
+function fmtVolumes(v) {
+    return Object.entries(v).map(([k, x]) => `${k} ${x == null ? '--' : Math.round(x * 100)}`).join(', ')
 }
 
 // ---------- writes ----------
@@ -125,10 +154,14 @@ function logWriteError(channel, e) {
 async function pump(channel) {
     if (state.inflight.has(channel)) return
     state.inflight.add(channel)
+    let last = null
+    let ok = false
     try {
         while (state.pending.has(channel)) {
             const value = state.pending.get(channel)
             state.pending.delete(channel)
+            last = value
+            ok = false
             try {
                 if (!state.snap) state.snap = await client.snapshot(state.config.streamerTarget)
                 if (channel === 'chatMix') {
@@ -138,6 +171,7 @@ async function pump(channel) {
                     await client.setVolume(state.snap.mode, channel, value, state.config.streamerTarget)
                     state.snap.volumes[channel] = value
                 }
+                ok = true
             } catch (e) {
                 logWriteError(channel, e)
                 if (e.code === 'readonly' && state.snap && state.snap.chatMix) state.snap.chatMix.writable = false
@@ -146,6 +180,14 @@ async function pump(channel) {
         }
     } finally {
         state.inflight.delete(channel)
+    }
+    // One line per drag, once it settles: where it ended up.
+    if (ok && last != null) {
+        clearTimeout(state.setLogTimers.get(channel))
+        state.setLogTimers.set(channel, setTimeout(() => {
+            state.setLogTimers.delete(channel)
+            logger.info(`Set ${channel} to ${Math.round(last * 100)}`)
+        }, SET_LOG_SETTLE_MS))
     }
 }
 
@@ -190,17 +232,26 @@ plugin.on('plugin.data', async (payload) => {
     const key = data.key
     if (!isOurs(key)) return
     const value = sliderEventValue(data)
-    if (state.eventsLogged < 5) {
-        state.eventsLogged++
-        logger.info(`Slider event ${key.cid}: ${short(JSON.stringify({ ...data, key: undefined }))}`)
+    if (value == null) {
+        if (state.badEventLogged) return
+        state.badEventLogged = true
+        logger.warn(`Slider event without a usable value for ${key.cid}: ${short(JSON.stringify({ ...data, key: undefined }))}`)
+        return
     }
-    if (value == null) return
     const map = state.keys.get(sn) || new Map()
+    if (!map.has(key.uid)) logger.info(`Learned key ${key.cid}/${key.uid} from a touch (${map.size + 1} known on ${sn})`)
     map.set(key.uid, key)
     state.keys.set(sn, map)
 
     const spec = KEYS[key.cid]
     if (spec.channel === 'chatMix') {
+        // Decide on Sonar's current answer, not a snapshot that may be a poll old.
+        if (!state.snap || Date.now() - state.snapAt > 1000) {
+            try {
+                state.snap = await client.snapshot(state.config.streamerTarget)
+                state.snapAt = Date.now()
+            } catch (e) { /* fall back to the last snapshot */ }
+        }
         const cm = state.snap && state.snap.chatMix
         if (!cm) return snapBack(sn, key, 'Chat mix is not available from Sonar')
         if (!cm.writable) return snapBack(sn, key, 'Chat mix follows the headset dial')

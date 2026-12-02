@@ -15,7 +15,7 @@ All keys are sliders. Volume sliders run 0–100 %.
 | **Media Audio** | Media |
 | **Auxiliary Audio** | Aux |
 | **Microphone Volume** | Mic |
-| **Chat / Game Mix** | ChatMix: -100 is all game, 100 is all chat |
+| **Chat / Game Mix** | ChatMix: 0 is all game, 50 is even, 100 is all chat |
 
 The sliders follow changes made in Sonar itself (checked every second by default).
 

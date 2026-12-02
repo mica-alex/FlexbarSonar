@@ -2,7 +2,10 @@
 
 const UUID = 'com.micatechnologies.flexbarsonar'
 
-/** Volume sliders run 0..100 (percent); the chat mix slider runs -100 (all game) .. 100 (all chat). */
+/**
+ * Volume sliders run 0..100 (percent). The chat mix slider also runs 0..100: 0 is all game, 50 is
+ * even, 100 is all chat. (A -100..100 range does not work: the Flexbar's slider stops at 0.)
+ */
 const KEYS = {
     [`${UUID}.master`]: { channel: 'master', kind: 'volume' },
     [`${UUID}.game`]: { channel: 'game', kind: 'volume' },
@@ -22,16 +25,16 @@ function sliderValue(spec, snap) {
     if (!snap) return null
     if (spec.kind === 'balance') {
         const b = snap.chatMix && snap.chatMix.balance
-        return typeof b === 'number' ? Math.round(b * 100) : null
+        return typeof b === 'number' ? Math.round((Math.min(1, Math.max(-1, b)) + 1) * 50) : null
     }
     const v = snap.volumes && snap.volumes[spec.channel]
     return typeof v === 'number' ? Math.round(v * 100) : null
 }
 
-/** Sonar value for a slider position: 0..1 for volumes, -1..1 for the chat mix balance. */
+/** Sonar value for a slider position: 0..1 for volumes, -1..1 (Sonar's balance) for the chat mix. */
 function channelValue(spec, slider) {
     const n = Number(slider) || 0
-    if (spec.kind === 'balance') return Math.min(1, Math.max(-1, n / 100))
+    if (spec.kind === 'balance') return Math.min(1, Math.max(-1, n / 50 - 1))
     return Math.min(1, Math.max(0, n / 100))
 }
 

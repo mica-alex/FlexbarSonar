@@ -198,7 +198,7 @@
                     "slider": {
                         "color": "#ffffff",
                         "width": 260,
-                        "min": -100,
+                        "min": 0,
                         "max": 100,
                         "decimals": 0,
                         "format": "%0.0f"
@@ -238,7 +238,7 @@
                 },
                 "chatmix": {
                     "Title": "Chat / Game Mix",
-                    "Tip": "Sonar ChatMix: -100 is all game, 100 is all chat. Read-only while a headset dial (such as the Arctis Nova Pro's) controls the mix."
+                    "Tip": "Sonar ChatMix: 0 is all game, 50 is even, 100 is all chat. Read-only while a headset dial (such as the Arctis Nova Pro's) controls the mix."
                 }
             },
             "Config": {

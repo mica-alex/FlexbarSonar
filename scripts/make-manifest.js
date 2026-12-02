@@ -22,9 +22,9 @@ const keys = [
     { id: 'mic', icon: 'mdi mdi-microphone', color: '#c9a227', slider: volume,
         title: 'Microphone Volume', tip: 'Sonar Mic channel volume.' },
     { id: 'chatmix', icon: 'mdi mdi-scale-balance', color: '#7b5ce0',
-        slider: { min: -100, max: 100, decimals: 0, format: '%0.0f' },
+        slider: { min: 0, max: 100, decimals: 0, format: '%0.0f' },
         title: 'Chat / Game Mix',
-        tip: 'Sonar ChatMix: -100 is all game, 100 is all chat. Read-only while a headset dial (such as the Arctis Nova Pro\'s) controls the mix.' },
+        tip: 'Sonar ChatMix: 0 is all game, 50 is even, 100 is all chat. Read-only while a headset dial (such as the Arctis Nova Pro\'s) controls the mix.' },
 ]
 
 const local = { PluginName: 'Flexbar Sonar', Keys: {}, Config: {
