@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+out/
+.cache/
+
+# Test coverage
+coverage/
+
+# Tool logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE
+.idea/
+.vscode/
+
+# OS cruft
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Logs and temp
+*.log
+*.tmp
+*~
+
+# Secrets
+*.env
+.env.*
+*credentials*
+
+# Local-only Claude Code state
+.claude/settings.local.json
+
+# FlexDesigner plugin build output
+*.flexplugin
+com.micatechnologies.flexbarsonar.plugin/backend/
+com.micatechnologies.flexbarsonar.plugin/logs/

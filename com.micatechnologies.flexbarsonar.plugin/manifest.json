@@ -1,0 +1,254 @@
+{
+    "name": "Flexbar Sonar",
+    "uuid": "com.micatechnologies.flexbarsonar",
+    "version": "1.0.0",
+    "author": "Mica Technologies",
+    "entry": "backend/plugin.cjs",
+    "description": "Controls SteelSeries Sonar from the Flexbar: master, Game, Chat, Media, Aux and Mic volumes, and the Chat/Game mix.",
+    "repo": "",
+    "sdk": {
+        "version": "1.0.0"
+    },
+    "software": {
+        "minimumVersion": "1.0.0"
+    },
+    "os": [
+        {
+            "platform": "windows",
+            "minimumVersion": "10"
+        }
+    ],
+    "device": [
+        {
+            "name": "flexbar",
+            "version": "1.0.0"
+        }
+    ],
+    "configPage": "global_config",
+    "keyLibrary": {
+        "title": "$PluginName",
+        "style": {
+            "icon": "mdi mdi-headphones"
+        },
+        "children": [
+            {
+                "title": "$Keys.master.Title",
+                "tip": "$Keys.master.Tip",
+                "cid": "com.micatechnologies.flexbarsonar.master",
+                "config": {
+                    "keyType": "slider",
+                    "platform": [
+                        "windows"
+                    ]
+                },
+                "style": {
+                    "icon": "mdi mdi-tune-vertical-variant",
+                    "width": 360,
+                    "bgColor": "#5168f4",
+                    "slider": {
+                        "color": "#ffffff",
+                        "width": 260,
+                        "min": 0,
+                        "max": 100,
+                        "decimals": 0,
+                        "format": "%0.0f %%"
+                    }
+                },
+                "data": {}
+            },
+            {
+                "title": "$Keys.game.Title",
+                "tip": "$Keys.game.Tip",
+                "cid": "com.micatechnologies.flexbarsonar.game",
+                "config": {
+                    "keyType": "slider",
+                    "platform": [
+                        "windows"
+                    ]
+                },
+                "style": {
+                    "icon": "mdi mdi-gamepad-variant",
+                    "width": 360,
+                    "bgColor": "#e8772e",
+                    "slider": {
+                        "color": "#ffffff",
+                        "width": 260,
+                        "min": 0,
+                        "max": 100,
+                        "decimals": 0,
+                        "format": "%0.0f %%"
+                    }
+                },
+                "data": {}
+            },
+            {
+                "title": "$Keys.chat.Title",
+                "tip": "$Keys.chat.Tip",
+                "cid": "com.micatechnologies.flexbarsonar.chat",
+                "config": {
+                    "keyType": "slider",
+                    "platform": [
+                        "windows"
+                    ]
+                },
+                "style": {
+                    "icon": "mdi mdi-message-text",
+                    "width": 360,
+                    "bgColor": "#27a660",
+                    "slider": {
+                        "color": "#ffffff",
+                        "width": 260,
+                        "min": 0,
+                        "max": 100,
+                        "decimals": 0,
+                        "format": "%0.0f %%"
+                    }
+                },
+                "data": {}
+            },
+            {
+                "title": "$Keys.media.Title",
+                "tip": "$Keys.media.Tip",
+                "cid": "com.micatechnologies.flexbarsonar.media",
+                "config": {
+                    "keyType": "slider",
+                    "platform": [
+                        "windows"
+                    ]
+                },
+                "style": {
+                    "icon": "mdi mdi-movie-open",
+                    "width": 360,
+                    "bgColor": "#c043b9",
+                    "slider": {
+                        "color": "#ffffff",
+                        "width": 260,
+                        "min": 0,
+                        "max": 100,
+                        "decimals": 0,
+                        "format": "%0.0f %%"
+                    }
+                },
+                "data": {}
+            },
+            {
+                "title": "$Keys.aux.Title",
+                "tip": "$Keys.aux.Tip",
+                "cid": "com.micatechnologies.flexbarsonar.aux",
+                "config": {
+                    "keyType": "slider",
+                    "platform": [
+                        "windows"
+                    ]
+                },
+                "style": {
+                    "icon": "mdi mdi-audio-input-stereo-minijack",
+                    "width": 360,
+                    "bgColor": "#3c8fd6",
+                    "slider": {
+                        "color": "#ffffff",
+                        "width": 260,
+                        "min": 0,
+                        "max": 100,
+                        "decimals": 0,
+                        "format": "%0.0f %%"
+                    }
+                },
+                "data": {}
+            },
+            {
+                "title": "$Keys.mic.Title",
+                "tip": "$Keys.mic.Tip",
+                "cid": "com.micatechnologies.flexbarsonar.mic",
+                "config": {
+                    "keyType": "slider",
+                    "platform": [
+                        "windows"
+                    ]
+                },
+                "style": {
+                    "icon": "mdi mdi-microphone",
+                    "width": 360,
+                    "bgColor": "#c9a227",
+                    "slider": {
+                        "color": "#ffffff",
+                        "width": 260,
+                        "min": 0,
+                        "max": 100,
+                        "decimals": 0,
+                        "format": "%0.0f %%"
+                    }
+                },
+                "data": {}
+            },
+            {
+                "title": "$Keys.chatmix.Title",
+                "tip": "$Keys.chatmix.Tip",
+                "cid": "com.micatechnologies.flexbarsonar.chatmix",
+                "config": {
+                    "keyType": "slider",
+                    "platform": [
+                        "windows"
+                    ]
+                },
+                "style": {
+                    "icon": "mdi mdi-scale-balance",
+                    "width": 360,
+                    "bgColor": "#7b5ce0",
+                    "slider": {
+                        "color": "#ffffff",
+                        "width": 260,
+                        "min": -100,
+                        "max": 100,
+                        "decimals": 0,
+                        "format": "%0.0f"
+                    }
+                },
+                "data": {}
+            }
+        ]
+    },
+    "local": {
+        "en": {
+            "PluginName": "Flexbar Sonar",
+            "Keys": {
+                "master": {
+                    "Title": "Master Volume",
+                    "Tip": "Sonar master volume."
+                },
+                "game": {
+                    "Title": "Game Audio",
+                    "Tip": "Sonar Game channel volume."
+                },
+                "chat": {
+                    "Title": "Chat Audio",
+                    "Tip": "Sonar Chat channel volume (what you hear from voice chat)."
+                },
+                "media": {
+                    "Title": "Media Audio",
+                    "Tip": "Sonar Media channel volume."
+                },
+                "aux": {
+                    "Title": "Auxiliary Audio",
+                    "Tip": "Sonar Aux channel volume."
+                },
+                "mic": {
+                    "Title": "Microphone Volume",
+                    "Tip": "Sonar Mic channel volume."
+                },
+                "chatmix": {
+                    "Title": "Chat / Game Mix",
+                    "Tip": "Sonar ChatMix: -100 is all game, 100 is all chat. Read-only while a headset dial (such as the Arctis Nova Pro's) controls the mix."
+                }
+            },
+            "Config": {
+                "Title": "Flexbar Sonar",
+                "PollMs": "Check Sonar every (milliseconds, min 500)",
+                "StreamerTarget": "In Streamer mode, sliders control",
+                "Monitoring": "Monitoring mix (what you hear)",
+                "Streaming": "Streaming mix (what your stream hears)",
+                "Saved": "Settings saved"
+            }
+        }
+    }
+}
