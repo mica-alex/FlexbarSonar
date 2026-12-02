@@ -29,7 +29,12 @@ npm run plugin:pack && npm run plugin:install   # install into the running FlexD
 
 ## Conventions & gotchas
 
-- `manifest.json` is generated: edit `scripts/make-manifest.js`, then run `npm run manifest`.
+- `manifest.json` is generated: edit `scripts/make-manifest.js`, then run `npm run manifest`. The
+  PR workflow fails if the two disagree.
+- Releases are CI-only (`build-plugin-release-pre-release-main.yml`: a pre-release on every push to
+  `main`, a full release by dispatch). CI writes the tag into the manifest's `version`; the
+  committed `1.0.0` is a placeholder. The manifest's `repo` drives FlexDesigner's update check
+  against the latest full release, so keep it pointing at this repository.
 - Log on state changes only, never once per poll (the previous third-party Sonar plugin logged
   23 GB of stack traces).
 - Never skip TLS verification except on the loopback GG request.

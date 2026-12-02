@@ -1,0 +1,36 @@
+# Pre-release cleanup, from the Mica Technologies mod workflows (dev-configurations,
+# minecraft-mod-workflows/template/cleanup-mod-pre-releases.yml).
+#
+# The workflow_run trigger matches the release workflow by its `name:`. Rename that workflow and
+# this one silently stops running.
+#
+# Known risk: delete-older-releases@v0.3.2 declares `using: node20` and has no newer release, so
+# GitHub force-runs it on Node 24. It only ever touches pre-releases. If it misbehaves, replace it
+# with a `gh release list` / `gh release delete` step.
+name: Cleanup Old/Outdated Plugin Pre-Release(s)
+
+on:
+  workflow_run:
+    workflows: [ "Build Plugin Release/Pre-Release (Main Branch)" ]
+    types:
+      - completed
+
+# Deleting a pre-release, and its tag, is a write; repos created since 2023 default GITHUB_TOKEN
+# to read-only.
+permissions:
+  contents: write
+
+jobs:
+  cleanup_pre_release:
+    name: Cleanup Old/Outdated Plugin Pre-Release(s)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete old pre-releases
+        uses: dev-drprasad/delete-older-releases@v0.3.2
+        with:
+          delete_expired_data: '90'       # Delete releases older than 90 days
+          delete_prerelease_only: 'true'  # Only target pre-releases
+          keep_latest: '3'                # Keep the latest 3 pre-releases minimum
+          keep_min_download_counts: '5'   # Keep all pre-releases with at least 5 downloads
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

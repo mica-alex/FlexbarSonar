@@ -1,7 +1,24 @@
 # Flexbar Sonar
 
 A [FlexDesigner](https://flexdocumentation.readthedocs.io/en/latest/) plugin that controls
-SteelSeries Sonar from an ENIAC Flexbar.
+SteelSeries Sonar from an ENIAC Flexbar: master, Game, Chat, Media, Aux and Mic volumes, and the
+Chat/Game mix.
+
+## Installing
+
+You need Windows, FlexDesigner, and SteelSeries GG with Sonar turned on.
+
+1. Download the `.flexplugin` file from the [latest release](../../releases/latest).
+2. In FlexDesigner, open **Plugins** and install the file.
+3. Drag the Sonar keys from the plugin's key library onto a Flexbar page. They show Sonar's
+   current levels within a second.
+
+The plugin finds Sonar by itself, also after GG restarts; there is nothing to configure. Its
+settings page offers the poll interval and, for Streamer mode, which mix the sliders control.
+
+**Updates.** The plugin's manifest points at this repository, so FlexDesigner's plugin page shows
+when a newer full release is out and can install it. Pre-releases are not offered there; download
+those from the [releases page](../../releases) by hand.
 
 ## Keys
 
@@ -61,9 +78,29 @@ The plugin logs only when its connection to Sonar changes (connected, lost, back
 one line a minute per failing control. A plugin that logs on every poll can fill a disk: the
 previous Sonar plugin for FlexDesigner wrote 23 GB of stack traces.
 
+## Releases
+
+GitHub Actions builds and publishes the plugin; nothing is released by hand.
+
+- **Every push to `main`** publishes a **pre-release** tagged
+  `YYYY.MM.DD-pre.hhmm.UTC+0000+<commit>`. `cleanup-plugin-pre-releases.yml` deletes pre-releases
+  older than 90 days, but always keeps the newest three and any with five or more downloads.
+- **A full release** comes from running *Build Plugin Release/Pre-Release (Main Branch)* by hand
+  (**Actions → Run workflow**) with `release` set to `true`. It is tagged `YYYY.MM.DD`, or
+  `YYYY.MM.DD+N` for a later release on the same day.
+
+The run tests the plugin, writes the tag into `manifest.json` as the plugin's version, bundles,
+validates and packs it, and checks that the packed file carries that version. FlexDesigner's
+update check compares exactly these two strings. The release is created as a draft and published
+only once the `.flexplugin` is uploaded and confirmed, with its hashes in the release notes. The
+`1.0.0` in the repo's `manifest.json` is a placeholder; never bump it by hand.
+
+Pull requests run `test-plugin-pr.yml`: tests, a check that `manifest.json` matches its generator,
+bundle, validate and pack, with the packed plugin attached to the run for trying on a Flexbar.
+
 ## Development
 
-Requires Node 20+ and FlexDesigner running.
+Requires Node 20+, and FlexDesigner running for the `dev`/`plugin:*` scripts.
 
 ```sh
 npm install

@@ -1,0 +1,180 @@
+# Builds the FlexDesigner plugin and publishes it to GitHub Releases. Every push to main publishes a
+# pre-release; a manual dispatch with release=true publishes a full release. Both are
+# date-versioned, following the Mica Technologies mod release workflow
+# (dev-configurations, minecraft-mod-workflows/template/) with the Gradle build swapped for npm.
+#
+# The tag is written into manifest.json as the plugin's version before packing. FlexDesigner
+# checks the manifest's `repo` against that repo's latest full release (pre-releases are not
+# "latest") and offers the release's .flexplugin as an update when its tag differs, so the tag and
+# the packed version must be the same string.
+#
+# The name below is load-bearing: cleanup-plugin-pre-releases.yml triggers on it by name.
+name: Build Plugin Release/Pre-Release (Main Branch)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Create a full release'
+        required: false
+        default: 'false'
+
+# Pushes the release tag and creates/publishes the release entry. Stated explicitly because
+# repos created since 2023 default GITHUB_TOKEN to read-only.
+permissions:
+  contents: write
+
+# Two runs tagging the same commit at once would race; let one finish first.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PLUGIN_DIR: com.micatechnologies.flexbarsonar.plugin
+  PLUGIN_UUID: com.micatechnologies.flexbarsonar
+  ASSET_BASE: flexbarsonar
+
+jobs:
+  release:
+    name: Build Plugin and Publish Release/Pre-Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # Node 20: @eniac/flexcli uses JSON import assertions, which Node 22+ rejects.
+      - name: Set Up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Choose the tag
+        env:
+          RELEASE_INPUT: ${{ github.event.inputs.release }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          short=$(git rev-parse --short "$SHA")
+
+          # Full release: YYYY.MM.DD, then YYYY.MM.DD+1, +2, ... for later releases the same day.
+          base=$(date -u +'%Y.%m.%d')
+          git fetch --tags --quiet origin || true
+          rel="$base"
+          maxN=-1
+          if git rev-parse -q --verify "refs/tags/$base" >/dev/null 2>&1; then maxN=0; fi
+          for t in $(git tag -l "${base}+*"); do
+            n="${t#${base}+}"
+            if [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -gt "$maxN" ]; then maxN="$n"; fi
+          done
+          if [ "$maxN" -ge 0 ]; then rel="${base}+$((maxN + 1))"; fi
+
+          # Pre-release: YYYY.MM.DD-pre.hhmm.UTC+0000+<short sha>
+          pre="$(date -u +'%Y.%m.%d-pre.%H%M.%Z%z')+$short"
+
+          if [ "$RELEASE_INPUT" = "true" ]; then
+            echo "CHOSEN_TAG=$rel" >> "$GITHUB_ENV"; echo "IS_RELEASE=true" >> "$GITHUB_ENV"
+          else
+            echo "CHOSEN_TAG=$pre" >> "$GITHUB_ENV"; echo "IS_RELEASE=false" >> "$GITHUB_ENV"
+          fi
+
+      # The version is STATED, never left at whatever manifest.json holds. CI-only, never committed.
+      - name: Stamp the plugin version
+        run: |
+          node -e '
+            const fs = require("fs")
+            const f = process.env.PLUGIN_DIR + "/manifest.json"
+            const m = JSON.parse(fs.readFileSync(f, "utf8"))
+            m.version = process.env.CHOSEN_TAG
+            fs.writeFileSync(f, JSON.stringify(m, null, 4) + "\n")
+            const back = JSON.parse(fs.readFileSync(f, "utf8")).version
+            if (back !== process.env.CHOSEN_TAG) { console.error("manifest version is " + back); process.exit(1) }
+            console.log("manifest version:", back)
+          '
+
+      - run: npm run build
+
+      - name: Validate and pack
+        run: |
+          set -euo pipefail
+          cli=node_modules/@eniac/flexcli/src/index.js
+          node "$cli" plugin validate --path "$PLUGIN_DIR"
+          node "$cli" plugin pack --path "$PLUGIN_DIR"
+          out="$ASSET_BASE-$CHOSEN_TAG.flexplugin"
+          mkdir -p dist
+          mv "$PLUGIN_UUID.flexplugin" "dist/$out"
+          # The packed file must carry the stamped version, or FlexDesigner's update check loops.
+          packed=$(unzip -p "dist/$out" manifest.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))')
+          if [ "$packed" != "$CHOSEN_TAG" ]; then
+            echo "::error::packed manifest says '$packed', not '$CHOSEN_TAG'"
+            exit 1
+          fi
+          echo "PLUGIN_FILE=dist/$out" >> "$GITHUB_ENV"
+          echo "==> $out"
+
+      - name: Push the tag
+        run: |
+          git tag "$CHOSEN_TAG" "${{ github.sha }}"
+          git push origin "$CHOSEN_TAG"
+
+      - name: Write the release body
+        run: |
+          set -euo pipefail
+          f="$PLUGIN_FILE"
+          if [ "$IS_RELEASE" = "true" ]; then kind="Release"; else kind="Pre-Release"; fi
+          {
+            echo "$kind of Flexbar Sonar"
+            echo "Version: $CHOSEN_TAG"
+            echo
+            echo "Install the \`.flexplugin\` in FlexDesigner. SteelSeries GG with Sonar must be running."
+            echo "See the [README](https://github.com/${GITHUB_REPOSITORY}#readme) for setup."
+            echo
+            echo "| File | SHA-256 | SHA-1 | MD5 |"
+            echo "| --- | --- | --- | --- |"
+            echo "| \`$(basename "$f")\` | \`$(sha256sum "$f" | awk '{print $1}')\` | \`$(sha1sum "$f" | awk '{print $1}')\` | \`$(md5sum "$f" | awk '{print $1}')\` |"
+            if [ "$IS_RELEASE" != "true" ]; then
+              echo
+              echo "NOTICE: This is a pre-release and is not guaranteed to be stable or permanently"
+              echo "available. Pre-releases may be removed 90 days after they are published."
+            fi
+          } > release-body.md
+          cat release-body.md
+          echo "KIND=$kind" >> "$GITHUB_ENV"
+
+      # Created as an EMPTY DRAFT: the action's own uploader runs in parallel and loses files
+      # (City Super Mod, 2026-09-17), so the file goes up through upload-release-assets.sh below.
+      - name: Create the draft release entry
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.CHOSEN_TAG }}
+          name: ${{ env.KIND }} ${{ env.CHOSEN_TAG }}
+          body_path: release-body.md
+          draft: true
+          prerelease: ${{ env.IS_RELEASE != 'true' }}
+          generate_release_notes: true
+
+      - name: Upload and verify the release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/upload-release-assets.sh "$CHOSEN_TAG" "$PLUGIN_FILE"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release edit "$CHOSEN_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          isDraft=$(gh release view "$CHOSEN_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')
+          if [ "$isDraft" != "false" ]; then
+            echo "::error::$CHOSEN_TAG is still a draft"
+            exit 1
+          fi
+          echo "==> published $CHOSEN_TAG"

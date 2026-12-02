@@ -1,0 +1,52 @@
+# Pull request check: tests, bundles, validates and packs the plugin, and keeps the packed file as a
+# workflow artifact for trying the change on a real Flexbar.
+#
+# The job name is what branch protection matches on. Renaming it makes every PR wait forever for a
+# check that no longer reports; update the protection rule in the same change.
+name: Test Plugin Build (Pull Request)
+
+on: pull_request
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plugin:
+    name: Test and Pack Plugin
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      # Node 20: @eniac/flexcli uses JSON import assertions, which Node 22+ rejects.
+      - name: Set Up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      # manifest.json is generated from scripts/make-manifest.js; a hand edit to one without the
+      # other is lost on the next regeneration.
+      - name: Check manifest.json matches its generator
+        run: |
+          npm run manifest
+          git diff --exit-code -- com.micatechnologies.flexbarsonar.plugin/manifest.json
+
+      - run: npm run build
+
+      - name: Validate and pack
+        run: |
+          cli=node_modules/@eniac/flexcli/src/index.js
+          node "$cli" plugin validate --path com.micatechnologies.flexbarsonar.plugin
+          node "$cli" plugin pack --path com.micatechnologies.flexbarsonar.plugin
+
+      - name: Upload the packed plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: flexbarsonar-pr-${{ github.event.pull_request.number }}
+          path: com.micatechnologies.flexbarsonar.flexplugin
+          retention-days: 7

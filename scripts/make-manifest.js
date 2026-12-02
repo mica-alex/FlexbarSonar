@@ -60,7 +60,7 @@ const manifest = {
     author: 'Mica Technologies',
     entry: 'backend/plugin.cjs',
     description: 'Controls SteelSeries Sonar from the Flexbar: master, Game, Chat, Media, Aux and Mic volumes, and the Chat/Game mix.',
-    repo: '',
+    repo: 'https://github.com/mica-alex/FlexbarSonar',
     sdk: { version: '1.0.0' },
     software: { minimumVersion: '1.0.0' },
     os: [{ platform: 'windows', minimumVersion: '10' }],
